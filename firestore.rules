@@ -1,0 +1,404 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'khalifaanr10@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'photoUrl',
+        'targetExam', 'masteryStandardTarget', 'role', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoUrl',
+        'targetExam', 'masteryStandardTarget', 'role', 'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid == userId && isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.photoUrl is string && data.photoUrl.size() <= 500 &&
+      data.targetExam in ['PPG', 'PNS', 'PPG_DAN_PNS'] &&
+      data.masteryStandardTarget is number && data.masteryStandardTarget >= 60 && data.masteryStandardTarget <= 100 &&
+      data.role in ['peserta', 'admin'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAssessmentRecord(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'subject', 'topicTitle', 'activityType', 'bloomLevel',
+        'questionsCount', 'correctCount', 'scorePercentage',
+        'durationSeconds', 'masteryStatus', 'notes', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'subject', 'topicTitle', 'activityType', 'bloomLevel',
+        'questionsCount', 'correctCount', 'scorePercentage',
+        'durationSeconds', 'masteryStatus', 'notes', 'createdAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+      data.topicTitle is string && data.topicTitle.size() >= 2 && data.topicTitle.size() <= 140 &&
+      data.activityType in ['latihan', 'simulasi', 'evaluasi'] &&
+      data.bloomLevel in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] &&
+      data.questionsCount is number && data.questionsCount >= 1 && data.questionsCount <= 200 &&
+      data.correctCount is number && data.correctCount >= 0 && data.correctCount <= data.questionsCount &&
+      data.scorePercentage is number && data.scorePercentage >= 0 && data.scorePercentage <= 100 &&
+      data.durationSeconds is number && data.durationSeconds >= 1 && data.durationSeconds <= 14400 &&
+      data.masteryStatus in ['dikuasai', 'perlu_diulang', 'dalam_proses'] &&
+      data.notes is string && data.notes.size() <= 300 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidCustomCategory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'createdAt']) &&
+      data.keys().hasOnly(['ownerId', 'name', 'description', 'createdAt']) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+      data.description is string && data.description.size() <= 240 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidBookRecord(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'category', 'author', 'publisher', 'publishYear',
+        'roleType', 'fileName', 'unreadablePages', 'summary', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'title', 'category', 'author', 'publisher', 'publishYear',
+        'roleType', 'fileName', 'unreadablePages', 'summary', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+      data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+      data.author is string && data.author.size() <= 100 &&
+      data.publisher is string && data.publisher.size() <= 100 &&
+      data.publishYear is string && data.publishYear.size() <= 20 &&
+      data.roleType in ['utama', 'pendukung'] &&
+      data.fileName is string && data.fileName.size() <= 180 &&
+      data.unreadablePages is string && data.unreadablePages.size() <= 120 &&
+      data.summary is string && data.summary.size() <= 600 &&
+      data.status in ['draft', 'approved'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMaterialUnit(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'bookId', 'bookTitle', 'bookAuthor', 'bookYear', 'category',
+        'gradeLevel', 'chapterNumber', 'chapterTitle', 'subchapterTitle', 'pageRange',
+        'summary', 'definitions', 'formulas', 'examples', 'mathTricks', 'diagramJson', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'bookId', 'bookTitle', 'bookAuthor', 'bookYear', 'category',
+        'gradeLevel', 'chapterNumber', 'chapterTitle', 'subchapterTitle', 'pageRange',
+        'summary', 'definitions', 'formulas', 'examples', 'mathTricks', 'diagramJson', 'createdAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.bookId is string && isValidId(data.bookId) &&
+      data.bookTitle is string && data.bookTitle.size() <= 140 &&
+      data.bookAuthor is string && data.bookAuthor.size() <= 100 &&
+      data.bookYear is string && data.bookYear.size() <= 20 &&
+      data.category is string && data.category.size() <= 80 &&
+      data.gradeLevel is string && data.gradeLevel.size() <= 40 &&
+      data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+      data.chapterTitle is string && data.chapterTitle.size() >= 2 && data.chapterTitle.size() <= 140 &&
+      data.subchapterTitle is string && data.subchapterTitle.size() <= 140 &&
+      data.pageRange is string && data.pageRange.size() <= 40 &&
+      data.summary is string && data.summary.size() <= 1200 &&
+      data.definitions is string && data.definitions.size() <= 1200 &&
+      data.formulas is string && data.formulas.size() <= 1000 &&
+      data.examples is string && data.examples.size() <= 1200 &&
+      data.mathTricks is string && data.mathTricks.size() <= 1500 &&
+      data.diagramJson is string && data.diagramJson.size() <= 2000 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidQuestionItem(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'bookId', 'bookTitle', 'category', 'gradeLevel', 'chapterNumber',
+        'chapterTitle', 'subPackageIndex', 'pageNumber', 'bloomLevel', 'questionType',
+        'sourceType', 'errorFocus', 'indicator', 'prompt', 'options',
+        'correctAnswer', 'explanation', 'diagramJson', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'bookId', 'bookTitle', 'category', 'gradeLevel', 'chapterNumber',
+        'chapterTitle', 'subPackageIndex', 'pageNumber', 'bloomLevel', 'questionType',
+        'sourceType', 'errorFocus', 'indicator', 'prompt', 'options',
+        'correctAnswer', 'explanation', 'diagramJson', 'createdAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.bookId is string && isValidId(data.bookId) &&
+      data.bookTitle is string && data.bookTitle.size() <= 140 &&
+      data.category is string && data.category.size() <= 80 &&
+      data.gradeLevel is string && data.gradeLevel.size() <= 40 &&
+      data.chapterNumber is number && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+      data.chapterTitle is string && data.chapterTitle.size() <= 140 &&
+      data.subPackageIndex is number && data.subPackageIndex >= 1 && data.subPackageIndex <= 4 &&
+      data.pageNumber is string && data.pageNumber.size() <= 40 &&
+      data.bloomLevel in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] &&
+      data.questionType in ['pilihan_ganda', 'benar_salah', 'isian_singkat', 'uraian', 'kasus'] &&
+      data.sourceType in ['asli_buku', 'pengembangan_buku'] &&
+      data.errorFocus in ['konsep', 'perhitungan', 'grafik_bangun', 'ketelitian'] &&
+      data.indicator is string && data.indicator.size() <= 200 &&
+      data.prompt is string && data.prompt.size() >= 5 && data.prompt.size() <= 1200 &&
+      data.options is list && data.options.size() <= 6 && (data.options.size() == 0 || data.options[0] is string) &&
+      data.correctAnswer is string && data.correctAnswer.size() <= 400 &&
+      data.explanation is string && data.explanation.size() <= 1200 &&
+      data.diagramJson is string && data.diagramJson.size() <= 2000 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidLearningProgress(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'completedGrades', 'completedChapters', 'completedSubPackages', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'completedGrades', 'completedChapters', 'completedSubPackages', 'updatedAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.completedGrades is list && data.completedGrades.size() <= 20 &&
+      data.completedChapters is list && data.completedChapters.size() <= 300 &&
+      data.completedSubPackages is list && data.completedSubPackages.size() <= 900 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMistakeRecord(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'gradeLevel', 'category', 'chapterTitle', 'bloomLevel',
+        'errorCategory', 'questionPrompt', 'detailNote', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId', 'gradeLevel', 'category', 'chapterTitle', 'bloomLevel',
+        'errorCategory', 'questionPrompt', 'detailNote', 'createdAt'
+      ]) &&
+      data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId) &&
+      data.gradeLevel is string && data.gradeLevel.size() <= 40 &&
+      data.category is string && data.category.size() <= 80 &&
+      data.chapterTitle is string && data.chapterTitle.size() <= 140 &&
+      data.bloomLevel in ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] &&
+      data.errorCategory in ['konsep', 'perhitungan', 'grafik_bangun', 'ketelitian'] &&
+      data.questionPrompt is string && data.questionPrompt.size() <= 300 &&
+      data.detailNote is string && data.detailNote.size() <= 300 &&
+      data.createdAt is timestamp;
+    }
+
+    // Koleksi Profil Pengguna (PII Isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerified() && resource.data.uid == request.auth.uid);
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().role == 'peserta' &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'targetExam', 'masteryStandardTarget', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Subkoleksi Riwayat Penilaian
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(assessmentId) &&
+          isOwner(userId) &&
+          isValidAssessmentRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(assessmentId) &&
+          isAdmin() &&
+          isValidAssessmentRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt;
+
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Kategori Materi Kustom
+      match /categories/{categoryId} {
+        allow get: if isValidId(userId) && isValidId(categoryId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(categoryId) &&
+          isOwner(userId) &&
+          isValidCustomCategory(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(categoryId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Buku Referensi PDF
+      match /books/{bookId} {
+        allow get: if isValidId(userId) && isValidId(bookId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(bookId) &&
+          isOwner(userId) &&
+          isValidBookRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(bookId) &&
+          isOwner(userId) &&
+          isValidBookRecord(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'author', 'publisher', 'publishYear', 'roleType', 'summary', 'status', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId) && isValidId(bookId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Materi Terstruktur dari Buku
+      match /materials/{materialId} {
+        allow get: if isValidId(userId) && isValidId(materialId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(materialId) &&
+          isOwner(userId) &&
+          isValidMaterialUnit(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(materialId) &&
+          isOwner(userId) &&
+          isValidMaterialUnit(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().bookId == existing().bookId &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isValidId(userId) && isValidId(materialId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Bank Soal dari Buku
+      match /questions/{questionId} {
+        allow get: if isValidId(userId) && isValidId(questionId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(questionId) &&
+          isOwner(userId) &&
+          isValidQuestionItem(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(questionId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Progres Jenjang Kelas 4-12 dan Bab
+      match /learningProgress/{progressId} {
+        allow get: if isValidId(userId) && isValidId(progressId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(progressId) &&
+          isOwner(userId) &&
+          isValidLearningProgress(incoming(), userId) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(progressId) &&
+          isOwner(userId) &&
+          isValidLearningProgress(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().updatedAt == request.time;
+
+        allow delete: if isValidId(userId) && isValidId(progressId) && (isOwner(userId) || isAdmin());
+      }
+
+      // Subkoleksi Catatan Kelemahan & Kesalahan Perhitungan
+      match /mistakes/{mistakeId} {
+        allow get: if isValidId(userId) && isValidId(mistakeId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          isAdmin() || (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(mistakeId) &&
+          isOwner(userId) &&
+          isValidMistakeRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(mistakeId) && (isOwner(userId) || isAdmin());
+      }
+    }
+  }
+}

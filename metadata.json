@@ -1,0 +1,6 @@
+{
+  "name": "Bismillah PPG dan PNS",
+  "description": "Platform pembelajaran adaptif, perpustakaan digital referensi PDF, dan persiapan ujian PPG dan seleksi PNS/ASN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

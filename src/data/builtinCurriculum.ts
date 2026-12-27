@@ -1,0 +1,46 @@
+import type { BookRecord, MaterialUnit, QuestionItem } from '../types/user';
+import { KELAS_4_BOOK, KELAS_4_MATERIALS, KELAS_4_QUESTIONS } from './mathKelas4';
+import { KELAS_5_BOOK, KELAS_5_MATERIALS, KELAS_5_QUESTIONS } from './mathKelas5';
+import { KELAS_6_BOOK, KELAS_6_MATERIALS, KELAS_6_QUESTIONS } from './mathKelas6';
+import { KELAS_7_BOOK, KELAS_7_MATERIALS, KELAS_7_QUESTIONS } from './mathKelas7';
+import { KELAS_8_BOOK, KELAS_8_MATERIALS, KELAS_8_QUESTIONS } from './mathKelas8';
+import { KELAS_9_BOOK, KELAS_9_MATERIALS, KELAS_9_QUESTIONS } from './mathKelas9';
+import { KELAS_10_BOOK, KELAS_10_MATERIALS, KELAS_10_QUESTIONS } from './mathKelas10';
+import { KELAS_11_BOOK, KELAS_11_MATERIALS, KELAS_11_QUESTIONS } from './mathKelas11';
+import { KELAS_12_BOOK, KELAS_12_MATERIALS, KELAS_12_QUESTIONS } from './mathKelas12';
+
+export const BUILTIN_BOOKS: BookRecord[] = [
+  KELAS_4_BOOK,
+  KELAS_5_BOOK,
+  KELAS_6_BOOK,
+  KELAS_7_BOOK,
+  KELAS_8_BOOK,
+  KELAS_9_BOOK,
+  KELAS_10_BOOK,
+  KELAS_11_BOOK,
+  KELAS_12_BOOK,
+];
+
+export const BUILTIN_MATERIALS: MaterialUnit[] = [
+  ...KELAS_4_MATERIALS,
+  ...KELAS_5_MATERIALS,
+  ...KELAS_6_MATERIALS,
+  ...KELAS_7_MATERIALS,
+  ...KELAS_8_MATERIALS,
+  ...KELAS_9_MATERIALS,
+  ...KELAS_10_MATERIALS,
+  ...KELAS_11_MATERIALS,
+  ...KELAS_12_MATERIALS,
+];
+
+export const BUILTIN_QUESTIONS: QuestionItem[] = [
+  ...KELAS_4_QUESTIONS,
+  ...KELAS_5_QUESTIONS,
+  ...KELAS_6_QUESTIONS,
+  ...KELAS_7_QUESTIONS,
+  ...KELAS_8_QUESTIONS,
+  ...KELAS_9_QUESTIONS,
+  ...KELAS_10_QUESTIONS,
+  ...KELAS_11_QUESTIONS,
+  ...KELAS_12_QUESTIONS,
+];

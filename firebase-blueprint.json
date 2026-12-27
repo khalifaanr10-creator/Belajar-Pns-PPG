@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Profil Pengguna",
+      "description": "Profil peserta PPG dan seleksi PNS yang ditautkan dengan akun Google beserta nama tampilan dan target penguasaan.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID pemilik profil.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama pengguna yang ditampilkan di dashboard dan laporan penilaian.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email akun Google terverifikasi.",
+          "maxLength": 160
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL foto profil Google atau kosong jika tidak ada.",
+          "maxLength": 500
+        },
+        "targetExam": {
+          "type": "string",
+          "enum": ["PPG", "PNS", "PPG_DAN_PNS"],
+          "description": "Target persiapan ujian pengguna."
+        },
+        "masteryStandardTarget": {
+          "type": "number",
+          "description": "Batas standar penguasaan adaptif dalam persen (60-100)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["peserta", "admin"],
+          "description": "Peran akses pengguna dalam sistem."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoUrl",
+        "targetExam",
+        "masteryStandardTarget",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssessmentRecord": {
+      "title": "Riwayat Penilaian",
+      "description": "Catatan hasil latihan, evaluasi, dan simulasi ujian yang tersimpan permanen pada akun Google pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "topicTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "activityType": { "type": "string", "enum": ["latihan", "simulasi", "evaluasi"] },
+        "bloomLevel": { "type": "string", "enum": ["C1", "C2", "C3", "C4", "C5", "C6"] },
+        "questionsCount": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "scorePercentage": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "masteryStatus": { "type": "string", "enum": ["dikuasai", "perlu_diulang", "dalam_proses"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "subject", "topicTitle", "activityType", "bloomLevel",
+        "questionsCount", "correctCount", "scorePercentage",
+        "durationSeconds", "masteryStatus", "notes", "createdAt"
+      ]
+    },
+    "CustomCategoryRecord": {
+      "title": "Kategori Materi Kustom",
+      "description": "Kategori mata pelajaran tambahan yang dibuat pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "description", "createdAt"]
+    },
+    "BookRecord": {
+      "title": "Buku Referensi PDF",
+      "description": "Metadata buku PDF yang diunggah pengguna beserta status pemeriksaan ekstraksinya.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "author": { "type": "string", "maxLength": 100 },
+        "publisher": { "type": "string", "maxLength": 100 },
+        "publishYear": { "type": "string", "maxLength": 20 },
+        "roleType": { "type": "string", "enum": ["utama", "pendukung"] },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "unreadablePages": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["draft", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "title", "category", "author", "publisher", "publishYear",
+        "roleType", "fileName", "unreadablePages", "summary", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "MaterialUnit": {
+      "title": "Materi Terstruktur dari Buku",
+      "description": "Bab dan subbab hasil ekstraksi PDF yang telah diperiksa dan disetujui pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "maxLength": 140 },
+        "bookAuthor": { "type": "string", "maxLength": 100 },
+        "bookYear": { "type": "string", "maxLength": 20 },
+        "category": { "type": "string", "maxLength": 80 },
+        "gradeLevel": { "type": "string", "maxLength": 40 },
+        "chapterNumber": { "type": "number" },
+        "chapterTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "subchapterTitle": { "type": "string", "maxLength": 140 },
+        "pageRange": { "type": "string", "maxLength": 40 },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "definitions": { "type": "string", "maxLength": 1200 },
+        "formulas": { "type": "string", "maxLength": 1000 },
+        "examples": { "type": "string", "maxLength": 1200 },
+        "mathTricks": { "type": "string", "maxLength": 1500 },
+        "diagramJson": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "bookId", "bookTitle", "bookAuthor", "bookYear", "category",
+        "gradeLevel", "chapterNumber", "chapterTitle", "subchapterTitle", "pageRange",
+        "summary", "definitions", "formulas", "examples", "mathTricks", "diagramJson", "createdAt"
+      ]
+    },
+    "QuestionItem": {
+      "title": "Butir Soal dari Buku",
+      "description": "Soal C1-C6 hasil ekstraksi atau pengembangan dari buku referensi yang telah diverifikasi pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "gradeLevel": { "type": "string", "maxLength": 40 },
+        "chapterNumber": { "type": "number" },
+        "chapterTitle": { "type": "string", "maxLength": 140 },
+        "subPackageIndex": { "type": "number" },
+        "pageNumber": { "type": "string", "maxLength": 40 },
+        "bloomLevel": { "type": "string", "enum": ["C1", "C2", "C3", "C4", "C5", "C6"] },
+        "questionType": {
+          "type": "string",
+          "enum": ["pilihan_ganda", "benar_salah", "isian_singkat", "uraian", "kasus"]
+        },
+        "sourceType": { "type": "string", "enum": ["asli_buku", "pengembangan_buku"] },
+        "errorFocus": {
+          "type": "string",
+          "enum": ["konsep", "perhitungan", "grafik_bangun", "ketelitian"]
+        },
+        "indicator": { "type": "string", "maxLength": 200 },
+        "prompt": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 400 },
+        "explanation": { "type": "string", "maxLength": 1200 },
+        "diagramJson": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "bookId", "bookTitle", "category", "gradeLevel", "chapterNumber",
+        "chapterTitle", "subPackageIndex", "pageNumber", "bloomLevel", "questionType",
+        "sourceType", "errorFocus", "indicator", "prompt", "options",
+        "correctAnswer", "explanation", "diagramJson", "createdAt"
+      ]
+    },
+    "LearningProgress": {
+      "title": "Progres Jenjang dan Bab",
+      "description": "Daftar jenjang kelas 4-12 yang sudah dilalui, bab yang lulus uji kompetensi, dan sub-paket latihan yang selesai.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "completedGrades": { "type": "array" },
+        "completedChapters": { "type": "array" },
+        "completedSubPackages": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "completedGrades", "completedChapters", "completedSubPackages", "updatedAt"]
+    },
+    "MistakeRecord": {
+      "title": "Catatan Kelemahan dan Kesalahan Hitung",
+      "description": "Log kesalahan konsep, kesalahan berhitung, atau salah baca grafik saat latihan dan ujian.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gradeLevel": { "type": "string", "maxLength": 40 },
+        "category": { "type": "string", "maxLength": 80 },
+        "chapterTitle": { "type": "string", "maxLength": 140 },
+        "bloomLevel": { "type": "string", "enum": ["C1", "C2", "C3", "C4", "C5", "C6"] },
+        "errorCategory": {
+          "type": "string",
+          "enum": ["konsep", "perhitungan", "grafik_bangun", "ketelitian"]
+        },
+        "questionPrompt": { "type": "string", "maxLength": 300 },
+        "detailNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "gradeLevel", "category", "chapterTitle", "bloomLevel",
+        "errorCategory", "questionPrompt", "detailNote", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Dokumen profil pengguna terautentikasi Google beserta tempat nama dan target belajar."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentRecord" },
+      "description": "Subkoleksi riwayat belajar dan penilaian milik pengguna."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomCategoryRecord" },
+      "description": "Subkoleksi kategori materi tambahan milik pengguna."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/BookRecord" },
+      "description": "Subkoleksi buku PDF yang diunggah pengguna."
+    },
+    "/users/{userId}/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/MaterialUnit" },
+      "description": "Subkoleksi materi terstruktur per bab hasil ekstraksi buku."
+    },
+    "/users/{userId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionItem" },
+      "description": "Subkoleksi bank soal C1-C6 berbasis buku referensi."
+    },
+    "/users/{userId}/learningProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LearningProgress" },
+      "description": "Subkoleksi progres kelulusan jenjang kelas 4-12 dan bab."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/MistakeRecord" },
+      "description": "Subkoleksi analisis kelemahan dan kesalahan perhitungan pengguna."
+    }
+  }
+}
