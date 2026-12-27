@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/Belajar-Pns-PPG/',
     plugins: [
       react(),
       tailwindcss(),
